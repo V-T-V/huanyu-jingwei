@@ -174,6 +174,15 @@ body.nopanel #panel{transform:translateX(510px)}
 #fbar .sep{width:1px;height:16px;background:var(--line);margin:0 3px}
 #fbar .right{margin-left:auto;display:flex;gap:14px;font-size:10.5px;opacity:.75}
 #bookstat{color:var(--gold)}
+/* 底栏单行预算（旗舰「页脚单行预算」同法）。此前没有任何一档规则：CJK 逐字可断，宽度不够时按钮被压成竖排（768 以下四个按钮皆是）。
+   子项不收缩、不折行；视口越窄越先让位装饰性信息。断点取自实测自然宽度（2026-12-04），各留 40px 给字体回退：
+   全部可见需视口 ≥778；藏计量 ≥578；再藏文本出处 ≥433；手机档（署名组、分隔线、「舆图」标签全隐，只留功能按钮）≥252 */
+#fbar > *{flex:none;white-space:nowrap}
+#fbar{overflow-x:auto;scrollbar-width:none}      /* 最后兜底：整条可横向滚动，不出滚动条 */
+#fbar::-webkit-scrollbar{display:none}
+@media (max-width:817px){ #bookstat,#modelabel + .sep{display:none} }
+@media (max-width:617px){ #fbar .right > span:first-child{display:none} }
+@media (max-width:472px){ #fbar .right,#fbar .sep,#fbar #modelabel{display:none} #fbar{gap:4px;padding:0 8px} #fbar .ftool{padding-left:4px;padding-right:4px} }
 
 /* ── 序幕 ── */
 #boot{position:absolute;inset:0;z-index:2000;background:radial-gradient(ellipse at 50% 42%,#f2e9d2,#e2d5b4);

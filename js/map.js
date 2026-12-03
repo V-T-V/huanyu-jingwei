@@ -81,13 +81,52 @@ var HYMAP = (() => {
     });
   }
 
+  /* ── 面板遮挡下的可视留白（容器像素；旗舰站 viewInsets 同构——建站时未抄全，
+     此前点目标一律按整窗居中：面板开着时目标挤在右侧、离面板左缘只余百余像素）。
+     open：true = 随后必开面板（openZhou、检索点县、面板内「圖上觀之」皆先飞后给 #panel 加 .open；
+     循读态点州条目则面板本就开着）；缺省 = 按面板当前开合计（道选不开新面板，照旧计）。
+     本站面板常驻 DOM、以 translateX 滑入滑出（并无 display:none），开合只认 .open class；
+     位置按布局盒量（offsetLeft / offsetTop），不受 .34s 滑入动画进度影响。
+     窄屏面板若改在底部成抽屉（布局盒上缘落在容器下段）→ 让下；否则是右侧卷宗 → 让右。
+     面板横跨整幅时无可让之位，不让。 */
+  function viewInsets(open) {
+    var sz = map.getSize(), ins = { l: 24, t: 55, r: 12, b: 50 };   /* 基础留白实测：顶栏（页签 49 / 检索框 48）下缘 +6，底栏上缘 44 +6 */
+    var rr = document.getElementById("rail");
+    if (rr && rr.getBoundingClientRect().width > 0) ins.l = Math.max(ins.l, rr.getBoundingClientRect().right + 24);
+    var pn = document.getElementById("panel");
+    if (pn && (open === true || pn.classList.contains("open"))) {
+      /* 抽屉还是卷宗看布局盒上缘：抽屉贴底（上缘落在容器下段），卷宗自顶栏下沿起。不能问计算样式 top 是否为 auto——
+         定位元素的 top 解析值是用值（像素），抽屉也返回 "248px" */
+      if (pn.offsetTop > sz.y * .25) ins.b = Math.max(ins.b, sz.y - pn.offsetTop + 12);
+      else ins.r = Math.max(ins.r, sz.x - pn.offsetLeft + 12);
+    }
+    /* 留白不按比例收（旗舰的 .58/.6 收缩在这里反而不利）：窗口越窄，收剩的偏移越把目标推向面板边线、把取景挤到面板底下
+       （梦华实测：1100 宽落点偏离带正中 47px；390 手机全屏卷宗下落点 x=95，正中应为 201）。只在面板横跨整幅（窄屏全屏卷宗，左右无可让之位）或竖跨整幅时不让——
+       关掉面板后目标仍在正中 */
+    if (ins.l + ins.r >= sz.x) ins.r = 12;
+    if (ins.t + ins.b >= sz.y) ins.b = 50;
+    return ins;
+  }
+  /* 点目标飞行：视心 = 目标 + (r−l)/2, (b−t)/2，目标即落在未被遮挡区的中心。
+     按飞行收尾的那一级投影（旗舰 safeFlyTo 同口径）：动画态 flyTo 收尾不经 _limitZoom、不吸附缩放，传入级数原样生效
+     （select 的 max(zoom,6.6) 若先吸附到 7 再投影，目标偏约 31px）；仅 animate:false / 无 3D 变换
+     （flyTo 转交 setView、会吸附）才按吸附后的级别投影 */
+  function flyFocus(pos, zoom, opts) {
+    var i = viewInsets(true), any3d = L.Browser.any3d, snap = any3d ? map.options.zoomSnap : 1;
+    var z = (any3d && !(opts && opts.animate === false)) || !snap ? zoom
+      : Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), Math.round(zoom / snap) * snap));
+    var p = map.project(pos, z);
+    p.x += (i.r - i.l) / 2; p.y += (i.b - i.t) / 2;
+    map.flyTo(map.unproject(p, zoom), zoom, opts);
+  }
+
   function select(name, opt) {
     selName = name;
     var z = HY.zhou.find(function (x) { return x.n === name; });
     render();
     renderXian();
     if (z && z.c && (!opt || opt.fly !== false)) {
-      map.flyTo(z.c, Math.max(map.getZoom(), 6.6), { duration: 1.0 });
+      flyFocus(z.c, Math.max(map.getZoom(), 6.6), { duration: 1.0 });
     }
   }
   function selectDao(dao) {
@@ -95,8 +134,15 @@ var HYMAP = (() => {
     render();
     renderXian();
     if (dao) {
-      var pts = HY.zhou.filter(function (z) { return z.dao === dao && z.c; }).map(function (z) { return z.c; });
-      if (pts.length) map.flyToBounds(L.latLngBounds(pts).pad(.22), { duration: 1.1 });
+      /* 取景点集须用换算后的道名（selDao）——实参常是道 id（rail/深链），而 z.dao 存的是道名：
+         此前按实参过滤恒得空集，flyToBounds 一次也没飞过（建站即如此的哑飞） */
+      var pts = HY.zhou.filter(function (z) { return z.dao === selDao && z.c; }).map(function (z) { return z.c; });
+      /* 范围取景让位：留白直接作取景 padding（道选不开新面板，按面板当前开合计） */
+      if (pts.length) {
+        var i = viewInsets();
+        map.flyToBounds(L.latLngBounds(pts).pad(.22),
+          { duration: 1.1, paddingTopLeft: [i.l, i.t], paddingBottomRight: [i.r, i.b] });
+      }
     }
   }
   function toggleDaoColor() {
@@ -106,7 +152,11 @@ var HYMAP = (() => {
     return daoColorMode;
   }
 
-  function flyTo(c, zoom) { map.flyTo(c, zoom || 7, { duration: .9 }); }
+  /* 检索点县 / 面板「圖上觀之」的公开入口——二者随后都开（换）面板，按随后必开让位 */
+  function flyTo(c, zoom) {
+    if (!map) return;
+    flyFocus(c, zoom || 7, { duration: .9 });
+  }
 
   return {
     init: init, render: render, renderXian: renderXian,
