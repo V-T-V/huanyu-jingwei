@@ -42,7 +42,7 @@ CANDS = [
 ]
 BROWSER = next((c for c in CANDS if c and os.path.exists(c)), None)
 
-V = "7"                                     # 与 sw.js VERSION 同步（lint 校验）
+V = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read().split('VERSION = "v', 1)[1].split('"', 1)[0]   # 取自 sw.js VERSION（单一事实源，不手写——教训 13：bump 漏改即离线断供）
 CORE_DATA = [f"data/site_data.js?v={V}", f"data/xref_fy.js?v={V}",
              f"data/xrev_yh.js?v={V}", f"data/text/manifest.json?v={V}"]
 FIRST_SHARD = f"data/text/henan.js?v={V}"    # 全书 14 片按道懒存；manifest 首片=河南道，本验范围=首片

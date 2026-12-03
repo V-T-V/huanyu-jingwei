@@ -189,12 +189,10 @@ var HYAPP = (() => {
     HYMAP.onZhou = function (z) { openZhou(z.n); };
     HYMAP.onXian = function (z, x) { HYPANEL.openXian(z, x); };
     fromHash();
+    /* 序幕门须点击入图（全系列口径）；仅深链直达时即隐。
+       （v7 前无哈希时 2.6s 自动放行，序幕一闪而过——主会话亲验全站唯有本站如此） */
     var bt = document.getElementById("boot");
-    if (!location.hash) setTimeout(function () {
-      var b = document.getElementById("boot");
-      if (b) b.classList.add("off");
-    }, 2600);
-    else if (bt) bt.classList.add("off");   /* 深链直达: 序幕即隐 */
+    if (location.hash && bt) bt.classList.add("off");
   }
 
   function setSearch(q) { st.search = q || null; syncHash(); }
