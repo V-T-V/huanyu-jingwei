@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>寰宇经纬 · 三维形胜</title>
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=9">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=10">
 <style>
 :root { --paper:#efe6cf; --ink:#2b2416; --red:#b23a2e; --teal:#2f5d70; }
 * { box-sizing:border-box; margin:0; padding:0; }
@@ -35,6 +35,10 @@ a.back { position:absolute; top:14px; right:280px; z-index:11; color:var(--teal)
   text-decoration:none; border:1px solid rgba(178,58,46,.45); border-radius:12px; padding:3px 10px;
   background:rgba(245,238,218,.9); }
 #card .go2d:hover { background:var(--red); color:#f6efdc; }
+/* 窄屏：卡片挪到左上说明栏之下（原在右上角，与说明栏重叠）；飞行的让位见 flyToCard */
+@media (max-width:720px){
+  #card{top:172px;right:12px}
+}
 </style>
 </head>
 <body>
@@ -48,9 +52,9 @@ a.back { position:absolute; top:14px; right:280px; z-index:11; color:var(--teal)
 <div id="hint">Ctrl+拖拽俯仰 · 右键旋转 · 滚轮缩放</div>
 <div id="views"></div>
 
-<script src="vendor/maplibre-gl.js?v=9"></script>
-<script src="data/site_data.js?v=9"></script>
-<script src="js/config.js?v=9"></script>
+<script src="vendor/maplibre-gl.js?v=10"></script>
+<script src="data/site_data.js?v=10"></script>
+<script src="js/config.js?v=10"></script>
 <script>
 (function () {
   if (typeof maplibregl === "undefined") {
@@ -122,7 +126,7 @@ a.back { position:absolute; top:14px; right:280px; z-index:11; color:var(--teal)
       document.getElementById("cm").textContent = z.dao + " · 今" + (z.now || "?") + " · 卷" + z.vols;
       document.getElementById("cx").textContent = (z.yz || "").slice(0, 130) + "……";
       card.style.display = "block";
-      map.flyTo({ center: [e.lngLat.lng, e.lngLat.lat], zoom: Math.max(map.getZoom(), 6.4), duration: 1.2 });
+      flyToCard([e.lngLat.lng, e.lngLat.lat]);
     });
     map.on("click", "yz-pillar", function (e) {
       openPillar(e.features[0].properties);
@@ -168,6 +172,17 @@ a.back { position:absolute; top:14px; right:280px; z-index:11; color:var(--teal)
     return { type: "FeatureCollection", features: feats };
   }
 
+  /* 州点卡压着屏幕正中时（窄屏）飞行让位：目标落到卡片以外的可视带正中（MapLibre padding）；
+     宽屏卡片缩在角上，不碍事，不让。须在卡片显示之后量（display:none 时矩形为 0） */
+  function flyToCard(lnglat) {
+    var r = document.getElementById("card").getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+    var o = { center: lnglat, zoom: Math.max(map.getZoom(), 6.4), duration: 1.2 };
+    if (r.left < w / 2 && r.right > w / 2 && r.top < h / 2 && r.bottom > h / 2) {
+      o.padding = r.top > h / 2 ? { top: h - r.top + 12, bottom: 0 } : { top: r.bottom + 12, bottom: 0 };
+    }
+    map.flyTo(o);
+  }
+
   /* 文柱卡：沿革句节引 + 文量/柱高依据 + ⟩ 入 2D 州卡（点击柱即此） */
   function openPillar(p) {
     var cx = document.getElementById("cx");
@@ -179,7 +194,7 @@ a.back { position:absolute; top:14px; right:280px; z-index:11; color:var(--teal)
       '<a class="go2d" href="index.html#mode=yutu&zhou=' + encodeURIComponent(p.n) + '">⟩ 入 2D 州卡</a>');
     document.getElementById("card").style.display = "block";
     if (p.lng != null) {
-      map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 6.4), duration: 1.2 });
+      flyToCard([p.lng, p.lat]);
     }
   }
 

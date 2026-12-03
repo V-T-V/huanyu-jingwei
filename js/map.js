@@ -23,12 +23,49 @@ var HYMAP = (() => {
     xianLayer.addTo(map);
     zhouLayer.addTo(map);
     map.on("zoomend", renderXian);
+    /* 州印界面遮挡：平移结束后排一次；面板开合不触发 moveend，class 一变即按终位补排（面板量布局盒，见 hideBuriedSeals） */
+    map.on("moveend", hideBuriedSeals);
+    var pn0 = document.getElementById("panel");
+    if (pn0) new MutationObserver(hideBuriedSeals)
+      .observe(pn0, { attributes: true, attributeFilter: ["class"] });
     map.on("click", function () { if (typeof HYAPP !== "undefined" && HYAPP.deselect) HYAPP.deselect(); });
   }
 
   function daoOf(z) { return z.dao; }
   function colorOf(z) {
     return daoColorMode ? (DAOCOLORS[daoOf(z)] || "#8b8069") : "#2f5d70";
+  }
+
+  /* ── 界面遮挡：州印被左栏 / 页签 / 检索框 / 循读栏 / 底栏 / 已开面板探进印框超过 2px 即隐去 ──
+     州印既是点又是名（首字方印），压着边线就只剩半截字（「润州」见「润」、「凉州」被左栏吃掉左半）。
+     印框之内字旁只剩约 2px 余白：遮挡物探进来超过 2px 就是压字；只缺一角的留着。不按面积比例判——
+     12px 的小方印缺三成面积，字已被吃掉一角（汉志「河內」只被面板压去三成面积，「內」字却少了三分之一）。
+     平移结束后、面板开合后排一次。
+     面板量布局盒（offsetLeft / offsetWidth，与 viewInsets 同法），不量 getBoundingClientRect：滑入是 transform 过渡，
+     开屏负载重时会拖过 1 秒——「class 变化后等一拍再排」与飞行收尾的 moveend 都可能落在滑入途中，量到的是途中的矩形，
+     终位之下的州印没隐去、此后再无人排（实测 5 次漏 3 次）。布局盒不受变换影响：class 一变即按终位排 */
+  function hideBuriedSeals() {
+    var obst = ["#rail", "#modes", "#searchwrap", "#readerbar", "#fbar"]
+      .map(function (s) { return document.querySelector(s); })
+      .filter(function (e) { return e && e.getBoundingClientRect().width > 0; })
+      .map(function (e) { return e.getBoundingClientRect(); });
+    var pn = document.getElementById("panel");
+    if (pn && pn.classList.contains("open")) {
+      obst.push({ left: pn.offsetLeft, top: pn.offsetTop, right: pn.offsetLeft + pn.offsetWidth, bottom: pn.offsetTop + pn.offsetHeight });
+    }
+    zhouLayer.eachLayer(function (m) {
+      var el = m.getElement();
+      if (!el) return;
+      el.style.display = "";
+      var r = el.getBoundingClientRect();
+      if (!r.width) return;
+      var buried = obst.some(function (p) {
+        var w = Math.min(r.right, p.right) - Math.max(r.left, p.left) - 2;
+        var h = Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) - 2;
+        return w > 0 && h > 0;
+      });
+      if (buried) el.style.display = "none";
+    });
   }
 
   /* ── 州治印章点 ── */
@@ -53,6 +90,7 @@ var HYMAP = (() => {
       });
       m.addTo(zhouLayer);
     });
+    hideBuriedSeals();
     /* 未定位州：不入图（计数见关于页） */
   }
 
