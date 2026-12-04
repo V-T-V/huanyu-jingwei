@@ -18,6 +18,14 @@ button{font-family:inherit;cursor:pointer}
 /* 控件列压在面板（950）之下：#map 不自成层叠上下文，Leaflet 控件列的 1000 直接浮在面板之上——≤900 面板整幅时，
    缩放控件就骑在面板头上。940 仍在各 pane（≤700）之上，桌面宽度下两者本不重叠 */
 #map .leaflet-top{z-index:940}
+/* 手机：纲目抽屉开关（≤900 才显示，规则见文件末尾的响应式段）。竖排两字，与页签同一副胶囊样式，落在左栏原位 */
+#railtoggle{
+  display:none;position:absolute;left:16px;top:64px;z-index:940;width:34px;padding:10px 0;
+  writing-mode:vertical-rl;text-align:center;font-family:var(--sans);font-size:12px;line-height:1.25;letter-spacing:1px;
+  color:var(--ink2);background:var(--wash);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(4px);
+  transition:left .3s cubic-bezier(.2,.75,.25,1),opacity .2s;
+}
+#railtoggle:hover{color:var(--teal)}
 .paper-wash{position:absolute;inset:0;pointer-events:none;z-index:800;
   background:radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(120,96,58,.10) 100%)}
 
@@ -235,13 +243,27 @@ body.night .ftip{box-shadow:0 2px 10px rgba(0,0,0,.6)}
 ::-webkit-scrollbar-thumb{background:rgba(90,72,44,.30);border-radius:5px}
 ::-webkit-scrollbar-track{background:transparent}
 
+/* 手机（≤900）：纲目收成抽屉——常驻侧栏占去近半屏宽，把地图挤成窄条。竖排「纲目」按钮拉出，再点 / 点抽屉外 / 点条目（面板开）收起。
+   面板开着时按钮隐去（面板近乎整幅，按钮会压着面板标题）。
+   拉出时层级抬到 945：本站 #map 不自成层叠上下文，缩放控件列的 940 直接压过左栏的 900——不抬，控件就浮在抽屉标题上（亲验 390 宽）。
+   关着的面板原先只右移 510px：这一档面板加宽到 calc(100vw - 32px)，窗宽 527–900 之间右移之后仍有大半留在屏内，
+   空白面板条压着地图右半（亲验 720 宽）——改按自身宽度右移 */
 @media (max-width:900px){
-  #rail{width:190px}
+  #railtoggle{display:block}
+  #rail{
+    width:min(216px,calc(100vw - 60px));
+    transform:translateX(calc(-100% - 16px));transition:transform .3s cubic-bezier(.2,.75,.25,1);
+  }
+  body.rail-open #rail{transform:none;z-index:945}
+  body.rail-open #railtoggle{left:calc(16px + min(216px,100vw - 60px) + 4px)}
+  #panel, body.nopanel #panel{transform:translateX(calc(100% + 60px))}
   #panel{width:calc(100vw - 32px)}
+  #panel.open ~ #railtoggle{opacity:0;pointer-events:none}
   #searchwrap{width:220px}
 }
 /* ≤900 面板整幅、顶沿 64px：控件落到顶沿之下（66px），免得面板头上露出一条按钮上沿 */
-@media (max-width:900px){ #map .leaflet-control-zoom{margin-left:218px;margin-top:66px} }
+/* 左栏成抽屉后缩放控件贴到「纲目」按钮右侧 */
+@media (max-width:900px){ #map .leaflet-control-zoom{margin-left:58px;margin-top:66px} }
 /* 窄屏：检索框（右缘内 220px）盖住「对照」「关于」两个页签，点不到——页签收紧、检索框让窄。按两者刚好相接算：页签右缘 271 = 检索框左缘（窗宽−236）→ 窗宽 507 */
 @media (max-width:520px){ #modes{gap:4px;padding:5px 8px} #modes .mode{padding:3px 5px;letter-spacing:1px;white-space:nowrap} #modes span{display:none} #searchwrap{width:140px} }
 @media (max-width:340px){ #searchwrap{width:100px} }
