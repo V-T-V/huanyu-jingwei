@@ -1,24 +1,24 @@
 /* 寰宇经纬 · Service Worker v2 —— 外壳预存 + 全文懒存 */
-const VERSION = "v10";
+const VERSION = "v11";
 const SHELL_FILES = [
   "./", "./index.html", "./3d.html", "./manifest.json",
-  "./css/main.css?v=10",
-  "./vendor/leaflet.js?v=10",
-  "./vendor/leaflet.css?v=10",
-  "./vendor/maplibre-gl.js?v=10",
-  "./vendor/maplibre-gl.css?v=10",
-  "./data/site_data.js?v=10",
-  "./data/xref_fy.js?v=10",
-  "./data/xrev_yh.js?v=10",
-  "./js/config.js?v=10",
-  "./js/map.js?v=10",
-  "./js/rail.js?v=10",
-  "./js/panels.js?v=10",
-  "./js/reader.js?v=10",
-  "./js/search.js?v=10",
-  "./js/ftworker.js?v=10",
-  "./js/fulltext.js?v=10",
-  "./js/app.js?v=10",
+  "./css/main.css?v=11",
+  "./vendor/leaflet.js?v=11",
+  "./vendor/leaflet.css?v=11",
+  "./vendor/maplibre-gl.js?v=11",
+  "./vendor/maplibre-gl.css?v=11",
+  "./data/site_data.js?v=11",
+  "./data/xref_fy.js?v=11",
+  "./data/xrev_yh.js?v=11",
+  "./js/config.js?v=11",
+  "./js/map.js?v=11",
+  "./js/rail.js?v=11",
+  "./js/panels.js?v=11",
+  "./js/reader.js?v=11",
+  "./js/search.js?v=11",
+  "./js/ftworker.js?v=11",
+  "./js/fulltext.js?v=11",
+  "./js/app.js?v=11",
 ];
 
 self.addEventListener("install", (e) => {

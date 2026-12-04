@@ -45,7 +45,7 @@ var HYMAP = (() => {
      开屏负载重时会拖过 1 秒——「class 变化后等一拍再排」与飞行收尾的 moveend 都可能落在滑入途中，量到的是途中的矩形，
      终位之下的州印没隐去、此后再无人排（实测 5 次漏 3 次）。布局盒不受变换影响：class 一变即按终位排 */
   function hideBuriedSeals() {
-    var obst = ["#rail", "#modes", "#searchwrap", "#readerbar", "#fbar"]
+    var obst = ["#rail", "#modes", "#searchwrap", "#readerbar", "#fbar", "#map .leaflet-control-zoom"]
       .map(function (s) { return document.querySelector(s); })
       .filter(function (e) { return e && e.getBoundingClientRect().width > 0; })
       .map(function (e) { return e.getBoundingClientRect(); });
@@ -53,6 +53,13 @@ var HYMAP = (() => {
     if (pn && pn.classList.contains("open")) {
       obst.push({ left: pn.offsetLeft, top: pn.offsetTop, right: pn.offsetLeft + pn.offsetWidth, bottom: pn.offsetTop + pn.offsetHeight });
     }
+    /* 窗口边同理：州印的印框越出地图容器超过 2px，露出的也是半截。容器之外按四条遮挡带算，与界面遮挡物走同一条判法 */
+    var cr = map.getContainer().getBoundingClientRect();
+    obst.push(
+      { left: cr.left - 1e4, top: cr.top - 1e4, right: cr.left, bottom: cr.bottom + 1e4 },
+      { left: cr.right, top: cr.top - 1e4, right: cr.right + 1e4, bottom: cr.bottom + 1e4 },
+      { left: cr.left - 1e4, top: cr.top - 1e4, right: cr.right + 1e4, bottom: cr.top },
+      { left: cr.left - 1e4, top: cr.bottom, right: cr.right + 1e4, bottom: cr.bottom + 1e4 });
     zhouLayer.eachLayer(function (m) {
       var el = m.getElement();
       if (!el) return;
