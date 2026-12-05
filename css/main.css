@@ -260,10 +260,38 @@ body.night .ftip{box-shadow:0 2px 10px rgba(0,0,0,.6)}
   #panel{width:calc(100vw - 32px)}
   #panel.open ~ #railtoggle{opacity:0;pointer-events:none}
   #searchwrap{width:220px}
+  /* 循读栏让位：栏显示着时面板底沿让出栏的高度（--rbh、.rb-on 由 app.js 量），栏落在面板与底栏之间——
+     此前面板通到暗色底栏上沿，栏浮在整幅面板的正文上：390 宽栏高 70px，一个滚位最多压住 4 行字，滚到底也有字读不到 */
+  body.rb-on #panel{bottom:calc(52px + var(--rbh, 0px) + 12px)}
+  /* 手机上栏只拿到半屏宽，三个按钮被挤成竖排（390 宽栏 316px 宽、70px 高，「☰ 纲目」三个字摞成三行）：
+     按钮不折行、进度文字可收缩截断（折行按收缩前的宽度排，得压它的基准宽），栏通栏铺成一行 */
+  #readerbar{left:16px;right:16px;transform:none;justify-content:center}
+  #readerbar button{white-space:nowrap;flex:none}
+  #rprog{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* ≤900 面板整幅、顶沿 64px：控件落到顶沿之下（66px），免得面板头上露出一条按钮上沿 */
 /* 左栏成抽屉后缩放控件贴到「纲目」按钮右侧 */
 @media (max-width:900px){ #map .leaflet-control-zoom{margin-left:58px;margin-top:66px} }
+/* 窄桌面（901–1359）：栏居中，左栏与面板之间放不下——基线 1100 宽栏压着面板左下角 4600px²。
+   挪到面板正下方（面板中线在右缘内 16 + 470 / 2 = 251px）。更宽的窗口栏正好落在左栏与面板之间，照旧 */
+@media (min-width:901px) and (max-width:1359px){
+  #readerbar{left:auto;right:251px;transform:translateX(50%)}
+  body.rb-on #panel{bottom:calc(52px + var(--rbh,0px) + 12px)}
+}
+/* 矮窗（高 ≤ 500，贴靠范围之内——手机横过来都在这一段）：顶栏、底栏、面板头（题名 + 卷次两行）再加贴靠的栏，面板装不下自己的内容——
+   正文最小是上下内边距，装不下就从面板底沿溢出去，栏又盖回正文上（本站 568×320 面板盒只剩 122px，题名与卷次两行就要 113px）。贴靠时收成紧凑排版：
+   栏落到贴着底栏（上留 4px，与面板仍隔 4px）、面板不留卷次那一行、正文内边距减半；手机档的栏通栏铺成一行（原先只拿到半屏宽，折成两行；
+   进度文字改为可收缩截断——折行是按收缩前的宽度排的，不压它的基准宽，栏就还得折）。
+   上界定在 500 而不是 480：不紧凑时，栏折得最多的梦华（390 宽五行 143px）窗高 481–485 正文不足一行 */
+@media (max-width:1359px) and (max-height:500px){
+  #readerbar{bottom:56px}
+  body.rb-on #panel{bottom:calc(52px + var(--rbh, 0px) + 8px)}
+  body.rb-on #pmeta{display:none}
+  body.rb-on #pbody{padding:8px 18px 12px}
+}
+@media (max-width:900px) and (max-height:500px){
+  #readerbar{left:16px;right:16px;transform:none;justify-content:center}
+}
 /* 窄屏：检索框（右缘内 220px）盖住「对照」「关于」两个页签，点不到——页签收紧、检索框让窄。按两者刚好相接算：页签右缘 271 = 检索框左缘（窗宽−236）→ 窗宽 507 */
 @media (max-width:520px){ #modes{gap:4px;padding:5px 8px} #modes .mode{padding:3px 5px;letter-spacing:1px;white-space:nowrap} #modes span{display:none} #searchwrap{width:140px} }
 @media (max-width:340px){ #searchwrap{width:100px} }
